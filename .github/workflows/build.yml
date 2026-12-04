@@ -1,0 +1,30 @@
+name: WhaleChat APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: element-hq/element-x-android
+          ref: 8ef70888aeb5ca8eb94071ee3ce29490e4c494d7
+          path: element
+      - uses: ./element/.github/actions/setup-build
+        with:
+          free-disk-space: 'true'
+      - working-directory: element
+        run: |
+          unzip -q ../WhaleChat-Matrix.zip 'branding/*'
+          git apply branding/whale.patch
+          cp -r branding/mipmap-* app/src/main/res/
+          rm app/signature/debug.keystore
+          keytool -genkeypair -keystore app/signature/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 3650 -dname CN=WhaleChat
+          ./gradlew :app:assembleFdroidDebug
+          cp app/build/outputs/apk/fdroid/debug/*-universal-debug.apk ../WhaleChat.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WhaleChat
+          path: WhaleChat.apk%
